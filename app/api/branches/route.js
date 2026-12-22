@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { getBundledBranches, getLibrarySystem } from "@/lib/librarySystems";
+import { fetchBiblioCommonsJson } from "@/lib/bibliocommons";
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
-const USER_AGENT =
-  "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36";
 
 // Module-level cache, keyed by library slug. Survives across requests in the
 // same server process; cold on redeploy (same tradeoff as lib/rateLimit.js).
@@ -14,12 +13,7 @@ const cache = new Map();
 // across the whole system so every branch shows up in the STATUS facet.
 async function fetchBranches(system) {
   const url = `https://gateway.bibliocommons.com/v2/libraries/${system.slug}/bibs/search?searchType=smart&query=harry%20potter&limit=1`;
-  const res = await fetch(url, {
-    headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`branch fetch failed: ${res.status}`);
-  const data = await res.json();
+  const data = await fetchBiblioCommonsJson(url);
 
   const fields = data?.catalogSearch?.fields || [];
   const statusField = fields.find((f) => f.id === "STATUS");
